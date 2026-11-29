@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ovoz KNN — Ko‘p sahifali ovoz klassifikatori</title>
+<style>
+:root{
+  --bg:#0b1020;
+  --panel:#141c31;
+  --panel2:#1b2741;
+  --text:#edf3ff;
+  --muted:#9eacc7;
+  --line:#2b3958;
+  --blue:#69a7ff;
+  --green:#45d6a0;
+  --red:#ff7185;
+  --gold:#ffd166;
+  --pink:#ff8fab;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:radial-gradient(circle at top,#18294a 0,#0b1020 48%);
+  color:var(--text);
+  font:15px/1.5 system-ui,Segoe UI,Arial,sans-serif;
+  min-height:100vh;
+}
+.topbar{
+  position:sticky;
+  top:0;
+  z-index:30;
+  backdrop-filter:blur(14px);
+  background:rgba(10,15,29,.92);
+  border-bottom:1px solid var(--line);
+  box-shadow:0 8px 24px rgba(0,0,0,.28);
+}
+.topbar-inner{
+  max-width:1080px;
+  margin:auto;
+  padding:12px 16px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  flex-wrap:wrap;
+}
+.pages-bar{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.pages-label{
+  font-size:12px;
+  font-weight:700;
+  color:var(--muted);
+  margin-right:2px;
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-weight:800;
+  letter-spacing:.01em;
+}
+.brand-badge{
+  width:34px;
+  height:34px;
+  border-radius:10px;
+  background:linear-gradient(135deg,var(--blue),var(--green));
+  color:#071326;
+  display:grid;
+  place-items:center;
+  font-weight:900;
+  font-size:14px;
+}
+.nav{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.nav-btn{
+  background:#17233d;
+  color:#c8d6f0;
+  border:1px solid #324468;
+  border-radius:12px;
+  padding:9px 14px;
+  font:700 13px/1.2 system-ui,Segoe UI,Arial,sans-serif;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  transition:.15s;
+}
+.nav-btn:hover{
+  color:var(--text);
+  border-color:#445c8a;
+  transform:translateY(-1px);
+}
+.nav-btn.active{
+  background:linear-gradient(135deg,rgba(105,167,255,.22),rgba(69,214,160,.18));
+  color:var(--text);
+  border-color:var(--blue);
+  box-shadow:0 6px 18px rgba(0,0,0,.25);
+}
+.nav-count{
+  background:#0b1427;
+  color:var(--green);
+  border:1px solid #2a3c5d;
+  border-radius:999px;
+  padding:2px 7px;
+  font-size:11px;
+  font-weight:800;
+}
+main{max-width:1080px;margin:auto;padding:26px 16px 64px}
+.page{display:none;animation:fadeIn .18s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+.hero{margin-bottom:22px}
+.eyebrow{color:var(--green);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:12px}
+h1{font-size:clamp(26px,4.5vw,40px);line-height:1.12;margin:8px 0}
+h2{font-size:19px;margin:0 0 14px}
+h3{font-size:16px;margin:0 0 8px}
+.sub{color:var(--muted);max-width:780px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{
+  background:linear-gradient(160deg,var(--panel),#11192b);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:18px;
+  box-shadow:0 12px 35px #0002;
+}
+.full{grid-column:1/-1}
+.field{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.field label{font-size:13px;color:var(--muted)}
+input[type=text],input[type=number],select{
+  width:100%;
+  background:#0b1427;
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:10px 12px;
+  color:var(--text);
+  font:inherit;
+  outline:none;
+}
+input:focus,select:focus{border-color:var(--blue)}
+button{
+  border:0;
+  border-radius:11px;
+  padding:11px 15px;
+  background:var(--blue);
+  color:#071326;
+  font-weight:750;
+  font:inherit;
+  cursor:pointer;
+  transition:.15s;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+button.secondary{background:#293956;color:var(--text)}
+button.green{background:var(--green);color:#062018}
+button.danger{background:#542b3b;color:#ffdce2}
+button.play-btn{background:#1f3b64;color:#a8ceff;padding:5px 10px;font-size:12px;border:1px solid #33588f}
+button.play-btn.playing{background:var(--green);color:#062018;border-color:var(--green)}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.status{font-size:13px;color:var(--muted);margin-top:10px;min-height:20px}
+.pill{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:5px 10px;
+  border-radius:30px;
+  background:#22324e;
+  color:#cfe0ff;
+  font-size:12px;
+}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block}
+.dot.pink{background:var(--pink)}
+.meter{height:9px;background:#26334e;border-radius:20px;overflow:hidden;margin:10px 0}
+.meter span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--green));transition:width .1s}
+canvas{width:100%;height:100px;background:#0a1325;border:1px solid var(--line);border-radius:10px;display:block}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-top:12px}
+.stats-4{grid-template-columns:repeat(4,1fr)}
+.stat{background:#0d172b;border:1px solid var(--line);padding:10px;border-radius:11px;min-width:0}
+.stat b{display:block;font-size:18px;overflow-wrap:anywhere}
+.stat small{color:var(--muted)}
+.sample-list{display:grid;gap:8px;margin-top:12px;max-height:320px;overflow-y:auto}
+.sample{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  align-items:center;
+  background:#0d172b;
+  padding:9px 11px;
+  border-radius:10px;
+  border:1px solid var(--line);
+  font-size:13px;
+}
+.sample-actions{display:flex;gap:6px;align-items:center;flex-shrink:0}
+.result{
+  background:linear-gradient(145deg,#0d2138,#091526);
+  border:1px solid #3c699e;
+  border-radius:14px;
+  padding:18px;
+  margin-top:14px;
+}
+.result-badge{
+  display:inline-block;
+  background:rgba(69,214,160,.15);
+  color:var(--green);
+  border:1px solid rgba(69,214,160,.4);
+  padding:3px 10px;
+  border-radius:20px;
+  font-size:12px;
+  font-weight:700;
+  margin-bottom:6px;
+}
+.result strong{display:block;font-size:28px;color:var(--green);line-height:1.2}
+.prob-bar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:#1a2740;margin-top:12px}
+.prob-a{background:var(--blue);transition:width .25s}
+.prob-b{background:var(--pink);transition:width .25s}
+.note{color:var(--muted);font-size:13px}
+.warning{
+  border-left:3px solid var(--gold);
+  padding:9px 12px;
+  background:#302a1b;
+  border-radius:7px;
+  color:#f8e7b7;
+  font-size:13px;
+  margin-top:12px;
+}
+.krow{display:flex;align-items:center;gap:12px}
+.krow input{max-width:110px}
+.prog-text{font-size:12px;color:var(--muted);margin-top:6px}
+.page-footer-nav{
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-top:20px;
+}
+footer{color:var(--muted);font-size:12px;margin-top:24px;text-align:center}
+@media(max-width:860px){.stats{grid-template-columns:repeat(2,1fr)}.grid-3{grid-template-columns:1fr}}
+@media(max-width:700px){
+  .grid{grid-template-columns:1fr}
+  .full{grid-column:auto}
+  .stats-4{grid-template-columns:repeat(2,1fr)}
+  main{padding:20px 12px 44px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-badge">KNN</span>
+      <span>Ovoz Klassifikatori</span>
+    </div>
+    <div class="pages-bar">
+      <span class="pages-label">Sahifalar (3):</span>
+      <nav class="nav" aria-label="Sahifalar">
+        <button class="nav-btn active" data-page="train">1. O‘rgatish <span class="nav-count" id="navCountTrain">0</span></button>
+        <button class="nav-btn" data-page="test">2. Tekshirish</button>
+        <button class="nav-btn" data-page="data">3. Baza va Sozlamalar</button>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- SAHIFA 1: O'RGATISH -->
+  <section class="page active" id="page-train">
+    <div class="hero">
+      <div class="eyebrow">1-sahifa · O‘rgatish bazasi</div>
+      <h1>Ovoz namunalarini yig‘ish (O‘g‘il bola / Qiz bola)</h1>
+      <p class="sub">Talabalar soni cheklanmagan (20, 25, 30 yoki undan ko‘p). Har bir talabaning ovozini mos sinfga yozib saqlang, keyin yuqoridagi <b>2. Tekshirish</b> sahifasiga o‘ting.</p>
+      <span class="pill"><span class="dot"></span> Brauzer ichida ishlaydi · Namuna soni cheklanmagan</span>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Sinf nomlari va gapiruvchi talaba</h2>
+        <div class="field"><label for="groupA">1-sinf nomi</label><input id="groupA" type="text" value="O‘g‘il bola" maxlength="28"></div>
+        <div class="field"><label for="groupB">2-sinf nomi</label><input id="groupB" type="text" value="Qiz bola" maxlength="28"></div>
+        <div class="field"><label for="speakerLabel">Hozir gapirayotgan talaba (ixtiyoriy)</label><input id="speakerLabel" type="text" placeholder="Masalan: 1-talaba (Jasur) yoki 28-talaba (Madina)" maxlength="40"></div>
+        <p class="note">Har bir talaba bir xil qisqa so‘z yoki iborani (masalan: “Salom, men talabaman”) 2–3 soniya tabiiy ovozda aytsin.</p>
+      </div>
+
+      <div class="card">
+        <h2>Tezkor ko‘rsatkichlar va eshitish</h2>
+        <div class="field"><label for="playBoost">Eshitish ovozini kuchaytirish</label>
+          <select id="playBoost">
+            <option value="1">1x (Oddiy)</option>
+            <option value="2">2x (Balandroq)</option>
+            <option value="3" selected>3x (Kuchli)</option>
+            <option value="4">4x (Maksimal)</option>
+          </select>
+        </div>
+        <div class="stats stats-4" style="margin-top:14px">
+          <div class="stat"><small id="miniLabelA">O‘g‘il bola</small><b id="miniCountA">0</b><small>namuna</small></div>
+          <div class="stat"><small id="miniLabelB">Qiz bola</small><b id="miniCountB">0</b><small>namuna</small></div>
+          <div class="stat"><small>Jami</small><b id="miniCountAll">0</b><small>namuna</small></div>
+          <div class="stat"><small>K qiymati</small><b id="miniK">5</b><small>qo‘shni</small></div>
+        </div>
+        <div class="warning">Barcha talabalarda mikrofon masofasi va xona shovqini bir xil bo‘lsa, o‘g‘il va qiz bolalar ovozi ancha aniq farqlanadi.</div>
+      </div>
+
+      <div class="card">
+        <h2>1-sinf: O‘g‘il bola namunalari</h2>
+        <div class="pill"><span class="dot"></span><span id="labelA">O‘g‘il bola</span></div>
+        <div class="prog-text" id="progA">Saqlangan namunalar: 0 ta (cheklov yo‘q)</div>
+        <div class="meter"><span id="meterA"></span></div>
+        <canvas id="waveA" width="600" height="100"></canvas>
+        <div class="actions">
+          <button id="recordA">● Yozishni boshlash</button>
+          <button class="secondary" id="stopA" disabled>To‘xtatish va saqlash</button>
+        </div>
+        <div class="status" id="statusA">Mikrofonga ruxsat berilgach, 2–5 soniya gapiring.</div>
+        <div class="sample-list" id="listA"></div>
+      </div>
+
+      <div class="card">
+        <h2>2-sinf: Qiz bola namunalari</h2>
+        <div class="pill"><span class="dot pink"></span><span id="labelB">Qiz bola</span></div>
+        <div class="prog-text" id="progB">Saqlangan namunalar: 0 ta (cheklov yo‘q)</div>
+        <div class="meter"><span id="meterB"></span></div>
+        <canvas id="waveB" width="600" height="100"></canvas>
+        <div class="actions">
+          <button id="recordB">● Yozishni boshlash</button>
+          <button class="secondary" id="stopB" disabled>To‘xtatish va saqlash</button>
+        </div>
+        <div class="status" id="statusB">Mikrofonga ruxsat berilgach, 2–5 soniya gapiring.</div>
+        <div class="sample-list" id="listB"></div>
+      </div>
+    </div>
+
+    <div class="page-footer-nav">
+      <span class="note">1-sahifa: O‘rgatish</span>
+      <button class="green" onclick="goPage('test')">Keyingi sahifa: Yangi ovozni tekshirish →</button>
+    </div>
+  </section>
+
+  <!-- SAHIFA 2: TEKSHIRISH -->
+  <section class="page" id="page-test">
+    <div class="hero">
+      <div class="eyebrow">2-sahifa · KNN tasniflash</div>
+      <h1>Yangi kelgan talabaning ovozini aniqlash</h1>
+      <p class="sub">Yangi talaba ovozini yozing. Algoritm asosiy chastota (pitch), spektral markaz, yuqori chastota ulushi va energiya belgilarini solishtirib, qaysi sinfga tegishli ekanini ko‘rsatadi.</p>
+      <span class="pill"><span class="dot"></span> Bazadagi namunalar: <b id="testReadyCount" style="margin-left:3px">0</b> ta</span>
+    </div>
+
+    <div class="grid">
+      <div class="card full">
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+          <div>
+            <h2>Ovoz yozish va KNN tahlili</h2>
+            <p class="note">Yozuv tugagach, aniqlangan sinf, foiz ulushi va eng yaqin qo‘shnilar ro‘yxati chiqadi.</p>
+          </div>
+          <span class="pill">Yangi talaba testi</span>
+        </div>
+        <div class="meter"><span id="meterTest"></span></div>
+        <canvas id="waveTest" width="900" height="100"></canvas>
+        <div class="actions">
+          <button class="green" id="recordTest">● Yangi ovozni yozish va aniqlash</button>
+          <button class="secondary" id="stopTest" disabled>To‘xtatish</button>
+          <button class="play-btn" id="playTestBtn" style="padding:11px 15px;font-size:14px" hidden>▶ Yozilgan ovozni eshitish</button>
+          <button class="secondary" onclick="goPage('train')">← Namuna qo‘shishga qaytish</button>
+        </div>
+        <div class="status" id="statusTest">Yozuv tugagach KNN natijasi, foiz ulushi va tegishli sinf ko‘rsatiladi.</div>
+        <div id="result" class="result" hidden></div>
+        <div class="stats" id="featureStats" hidden>
+          <div class="stat"><small>Asosiy chastota (pitch)</small><b id="fPitch">—</b><small>Hz</small></div>
+          <div class="stat"><small>Amplituda (RMS)</small><b id="fRms">—</b><small>0–1</small></div>
+          <div class="stat"><small>Spektral markaz</small><b id="fCentroid">—</b><small>Hz</small></div>
+          <div class="stat"><small>Yuqori chastota ulushi</small><b id="fHighRatio">—</b><small>0–1</small></div>
+          <div class="stat"><small>Zero-crossing</small><b id="fZcr">—</b><small>nisbat</small></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-footer-nav">
+      <button class="secondary" onclick="goPage('train')">← 1-sahifa: O‘rgatish</button>
+      <button class="secondary" onclick="goPage('data')">3-sahifa: Baza va Sozlamalar →</button>
+    </div>
+  </section>
+
+  <!-- SAHIFA 3: BAZA VA SOZLAMALAR -->
+  <section class="page" id="page-data">
+    <div class="hero">
+      <div class="eyebrow">3-sahifa · Ma’lumotlar bazasi va parametrlar</div>
+      <h1>Baza statistikasi, K parametri va JSON boshqaruvi</h1>
+      <p class="sub">Yig‘ilgan namunalarni JSON fayl ko‘rinishida saqlang yoki qayta yuklang, K qiymatini sozlang va kerak bo‘lsa bazani tozalang.</p>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>K — yaqin qo‘shnilar parametri</h2>
+        <div class="krow">
+          <div class="field" style="flex:1"><label for="kValue">K qiymati (1–25)</label><input id="kValue" type="number" min="1" max="25" value="5"></div>
+        </div>
+        <p class="note">Namuna soni ko‘p bo‘lganda <b>K = 5</b> yoki <b>7</b> (toq son) tavsiya etiladi.</p>
+      </div>
+
+      <div class="card">
+        <h2>Baza holati</h2>
+        <div class="stats stats-4" style="margin-top:0">
+          <div class="stat"><small id="statLabelA">O‘g‘il bola</small><b id="countA">0</b><small>ta namuna</small></div>
+          <div class="stat"><small id="statLabelB">Qiz bola</small><b id="countB">0</b><small>ta namuna</small></div>
+          <div class="stat"><small>Jami</small><b id="countAll">0</b><small>cheklovsiz</small></div>
+          <div class="stat"><small>Tanlangan K</small><b id="shownK">5</b><small>qo‘shni</small></div>
+        </div>
+      </div>
+
+      <div class="card full">
+        <h2>JSON eksport / import va tozalash</h2>
+        <div class="actions">
+          <button class="secondary" id="exportBtn">Namunalarni JSON yuklab olish</button>
+          <button class="secondary" id="importBtn">JSON fayldan yuklash</button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+          <button class="danger" id="clearBtn">Barcha namunalarni o‘chirish</button>
+        </div>
+        <p class="note">Namunalar va audio yozuvlar shu brauzer xotirasida (`localStorage`) saqlanadi. JSON eksport orqali boshqa qurilmaga ham ko‘chirishingiz mumkin.</p>
+      </div>
+    </div>
+
+    <div class="page-footer-nav">
+      <button class="secondary" onclick="goPage('test')">← 2-sahifa: Tekshirish</button>
+      <button onclick="goPage('train')">1-sahifaga qaytish</button>
+    </div>
+  </section>
+
+  <footer>Ovozlar serverga yuborilmaydi. Barcha KNN hisob-kitoblari brauzerda bajariladi.</footer>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const STORAGE_KEY = 'voice_knn_multipage_v1';
+  let samples = [];
+  try { samples = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch(e) { samples=[]; }
+  let active = null;
+  let audioContext = null;
+
+  let playCtx = null;
+  let playSource = null;
+  let playGain = null;
+  let playAudioEl = null;
+  let currentPlayBtn = null;
+  let lastTestAudioUrl = null;
+
+  function goPage(pageName) {
+    stopPlayback();
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.page === pageName));
+    const target = $('page-' + pageName);
+    if (target) target.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  window.goPage = goPage;
+
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => goPage(btn.dataset.page));
+  });
+
+  const groupName = g => ($(g === 0 ? 'groupA' : 'groupB').value.trim() || (g===0?'O‘g‘il bola':'Qiz bola'));
+  const save = () => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(samples));
+    } catch(e) {
+      alert('Brauzer xotirasi to‘ldi. Eski namunalarni o‘chirib yoki JSON qilib saqlab qayta urining.');
+    }
+  };
+
+  function blobToDataURL(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function stopPlayback() {
+    if (playAudioEl) {
+      playAudioEl.pause();
+      playAudioEl.currentTime = 0;
+      playAudioEl = null;
+    }
+    if (playSource) {
+      try { playSource.disconnect(); } catch(e) {}
+      playSource = null;
+    }
+    if (currentPlayBtn) {
+      currentPlayBtn.classList.remove('playing');
+      currentPlayBtn.textContent = currentPlayBtn.dataset.label || '▶ Eshitish';
+      currentPlayBtn = null;
+    }
+  }
+
+  async function toggleAudio(src, btn, defaultLabel = '▶ Eshitish') {
+    if (!src) {
+      alert('Bu namuna uchun audio yozuv saqlanmagan.');
+      return;
+    }
+    if (currentPlayBtn === btn && playAudioEl && !playAudioEl.paused) {
+      stopPlayback();
+      return;
+    }
+    stopPlayback();
+
+    const boost = parseFloat($('playBoost').value) || 3;
+    const audio = new Audio(src);
+    audio.crossOrigin = 'anonymous';
+    playAudioEl = audio;
+    currentPlayBtn = btn;
+    btn.dataset.label = defaultLabel;
+    btn.classList.add('playing');
+    btn.textContent = '⏹ To‘xtatish';
+
+    const finish = () => {
+      if (currentPlayBtn === btn) stopPlayback();
+    };
+    audio.onended = finish;
+    audio.onerror = () => {
+      alert('Audioni ijro etib bo‘lmadi.');
+      finish();
+    };
+
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!playCtx || playCtx.state === 'closed') {
+        playCtx = new AC();
+        playGain = playCtx.createGain();
+        const compressor = playCtx.createDynamicsCompressor();
+        compressor.threshold.value = -6;
+        compressor.knee.value = 18;
+        compressor.ratio.value = 8;
+        compressor.attack.value = 0.003;
+        compressor.release.value = 0.15;
+
+        playGain.gain.value = boost;
+        playGain.connect(compressor);
+        compressor.connect(playCtx.destination);
+      } else {
+        playGain.gain.value = boost;
+      }
+      if (playCtx.state === 'suspended') await playCtx.resume();
+      playSource = playCtx.createMediaElementSource(audio);
+      playSource.connect(playGain);
+    } catch(e) {}
+
+    await audio.play().catch(() => finish());
+  }
+
+  $('playBoost').addEventListener('change', () => {
+    if (playGain) playGain.gain.value = parseFloat($('playBoost').value) || 1;
+  });
+
+  const update = () => {
+    const nA = groupName(0), nB = groupName(1);
+    $('labelA').textContent = nA;
+    $('labelB').textContent = nB;
+    $('miniLabelA').textContent = nA;
+    $('miniLabelB').textContent = nB;
+    $('statLabelA').textContent = nA;
+    $('statLabelB').textContent = nB;
+
+    const a = samples.filter(s => s.group === 0);
+    const b = samples.filter(s => s.group === 1);
+    $('countA').textContent = a.length;
+    $('countB').textContent = b.length;
+    $('countAll').textContent = samples.length;
+    $('miniCountA').textContent = a.length;
+    $('miniCountB').textContent = b.length;
+    $('miniCountAll').textContent = samples.length;
+    $('navCountTrain').textContent = samples.length;
+    $('testReadyCount').textContent = samples.length;
+    $('shownK').textContent = $('kValue').value;
+    $('miniK').textContent = $('kValue').value;
+
+    $('progA').textContent = `Saqlangan namunalar: ${a.length} ta (cheklov yo‘q)`;
+    $('progB').textContent = `Saqlangan namunalar: ${b.length} ta (cheklov yo‘q)`;
+
+    renderList(0);
+    renderList(1);
+  };
+
+  function renderList(g){
+    const el = $(g === 0 ? 'listA' : 'listB');
+    const items = samples.filter(s => s.group === g);
+    el.innerHTML = '';
+    items.forEach((s, i) => {
+      const div = document.createElement('div');
+      div.className = 'sample';
+      const txt = document.createElement('span');
+      const who = s.speaker ? `${s.speaker} · ` : `#${i+1} · `;
+      txt.textContent = `${who}${s.features.pitch ? s.features.pitch.toFixed(0)+' Hz' : 'pitch —'} · cent ${(s.features.centroid||0).toFixed(0)} Hz`;
+
+      const actions = document.createElement('div');
+      actions.className = 'sample-actions';
+
+      const playBtn = document.createElement('button');
+      playBtn.className = 'play-btn';
+      playBtn.textContent = '▶ Eshitish';
+      playBtn.disabled = !s.audioData;
+      playBtn.onclick = () => toggleAudio(s.audioData, playBtn, '▶ Eshitish');
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'danger';
+      delBtn.textContent = 'O‘chirish';
+      delBtn.style.padding = '5px 9px';
+      delBtn.style.fontSize = '12px';
+      delBtn.onclick = () => {
+        stopPlayback();
+        const idx = samples.indexOf(s);
+        if (idx >= 0) samples.splice(idx, 1);
+        save(); update();
+      };
+
+      actions.append(playBtn, delBtn);
+      div.append(txt, actions);
+      el.append(div);
+    });
+    if (!items.length) {
+      const p = document.createElement('p');
+      p.className = 'note';
+      p.textContent = 'Hozircha namuna yo‘q.';
+      el.append(p);
+    }
+  }
+
+  $('groupA').addEventListener('input', update);
+  $('groupB').addEventListener('input', update);
+  $('kValue').addEventListener('input', update);
+
+  $('playTestBtn').onclick = () => {
+    toggleAudio(lastTestAudioUrl, $('playTestBtn'), '▶ Yozilgan ovozni eshitish');
+  };
+
+  function draw(canvas, data){
+    const c = $(canvas), ctx = c.getContext('2d'), w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = '#273956'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, h/2); ctx.lineTo(w, h/2); ctx.stroke();
+    ctx.strokeStyle = '#69a7ff'; ctx.lineWidth = 2; ctx.beginPath();
+    const step = Math.max(1, Math.floor(data.length / w));
+    for (let x = 0; x < w; x++) {
+      const v = data[Math.min(data.length - 1, x * step)] || 0;
+      const y = h/2 - v * h * .43;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  function rms(data){
+    let sum = 0;
+    for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
+    return Math.sqrt(sum / (data.length || 1));
+  }
+
+  function estimatePitch(data, sr){
+    const n = Math.min(data.length, Math.floor(sr * 0.04));
+    if (n < 100) return 0;
+    let mean = 0;
+    for (let i = 0; i < n; i++) mean += data[i];
+    mean /= n;
+    const x = new Float32Array(n);
+    let energy = 0;
+    for (let i = 0; i < n; i++) { x[i] = data[i] - mean; energy += x[i] * x[i]; }
+    if (energy / n < 0.000025) return 0;
+    const minLag = Math.max(2, Math.floor(sr / 500));
+    const maxLag = Math.min(Math.floor(sr / 65), n - 2);
+    let bestLag = -1, best = -Infinity;
+    for (let lag = minLag; lag <= maxLag; lag++) {
+      let sum = 0;
+      for (let i = 0; i < n - lag; i++) sum += x[i] * x[i + lag];
+      const score = sum / (n - lag);
+      if (score > best) { best = score; bestLag = lag; }
+    }
+    return bestLag < 0 ? 0 : sr / bestLag;
+  }
+
+  function spectralMetrics(data, sr){
+    const N = Math.min(2048, data.length);
+    if (N < 128) return { centroid: 0, highRatio: 0 };
+    let weighted = 0, total = 0, highEnergy = 0;
+    for (let k = 1; k < N / 2; k++) {
+      let re = 0, im = 0;
+      for (let n = 0; n < N; n += 2) {
+        const win = .5 - .5 * Math.cos(2 * Math.PI * n / (N - 1));
+        const angle = 2 * Math.PI * k * n / N;
+        re += data[n] * win * Math.cos(angle);
+        im -= data[n] * win * Math.sin(angle);
+      }
+      const mag = Math.sqrt(re * re + im * im);
+      const freq = k * sr / N;
+      weighted += freq * mag;
+      total += mag;
+      if (freq >= 1800) highEnergy += mag;
+    }
+    return {
+      centroid: total ? weighted / total : 0,
+      highRatio: total ? highEnergy / total : 0
+    };
+  }
+
+  function zeroCrossing(data){
+    let crossings = 0;
+    for (let i = 1; i < data.length; i++) {
+      if ((data[i] >= 0 && data[i-1] < 0) || (data[i] < 0 && data[i-1] >= 0)) crossings++;
+    }
+    return crossings / Math.max(1, data.length - 1);
+  }
+
+  function extractFeatures(data, sr){
+    const frame = Math.min(Math.floor(sr * .04), data.length);
+    const pitches = [], levels = [], centroids = [], highRatios = [], zcrs = [];
+    for (let start = 0; start + frame <= data.length; start += Math.max(1, Math.floor(frame / 2))) {
+      const seg = data.subarray(start, start + frame);
+      const level = rms(seg);
+      if (level < .006) continue;
+      levels.push(level);
+      const p = estimatePitch(seg, sr);
+      if (p > 0) pitches.push(p);
+      zcrs.push(zeroCrossing(seg));
+      if (centroids.length < 10) {
+        const sp = spectralMetrics(seg, sr);
+        centroids.push(sp.centroid);
+        highRatios.push(sp.highRatio);
+      }
+    }
+    const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+    const sorted = pitches.slice().sort((a, b) => a - b);
+    const median = sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0;
+    return {
+      pitch: median,
+      rms: avg(levels),
+      centroid: avg(centroids),
+      highRatio: avg(highRatios),
+      zcr: avg(zcrs)
+    };
+  }
+
+  function normalizeFeature(f){
+    return [
+      (f.pitch / 320) * 1.4,
+      (f.centroid / 3200) * 1.1,
+      (f.highRatio || 0) * 2.0,
+      Math.log10(Math.max(f.rms, 0.0001)) * -0.5,
+      f.zcr * 3.0
+    ];
+  }
+
+  function distance(a, b){
+    const x = normalizeFeature(a), y = normalizeFeature(b);
+    let sum = 0;
+    for (let i = 0; i < x.length; i++) sum += (x[i] - y[i]) ** 2;
+    return Math.sqrt(sum);
+  }
+
+  function classify(features){
+    if (samples.length < 2) throw new Error('KNN uchun kamida 2 ta namuna yozing (1-sahifada).');
+    const present = new Set(samples.map(s => s.group));
+    if (present.size < 2) throw new Error('Ikkala sinfga ham namuna yozing.');
+    const kRaw = parseInt($('kValue').value, 10);
+    const k = Math.max(1, Math.min(Number.isFinite(kRaw) ? kRaw : 5, samples.length));
+    const nearest = samples
+      .map(s => ({ ...s, dist: distance(features, s.features) }))
+      .sort((a, b) => a.dist - b.dist)
+      .slice(0, k);
+
+    const votes = [0, 0], distSums = [0, 0];
+    nearest.forEach(n => { votes[n.group]++; distSums[n.group] += n.dist; });
+
+    const winner = votes[0] === votes[1] ? (distSums[0] <= distSums[1] ? 0 : 1) : (votes[0] > votes[1] ? 0 : 1);
+    const pctA = Math.round((votes[0] / k) * 100);
+    const pctB = 100 - pctA;
+    const confidence = winner === 0 ? pctA : pctB;
+    return { winner, nearest, votes, k, confidence, pctA, pctB };
+  }
+
+  function showFeatures(f){
+    $('featureStats').hidden = false;
+    $('fPitch').textContent = f.pitch ? f.pitch.toFixed(1) : 'Topilmadi';
+    $('fRms').textContent = f.rms.toFixed(4);
+    $('fCentroid').textContent = f.centroid.toFixed(1);
+    $('fHighRatio').textContent = (f.highRatio || 0).toFixed(3);
+    $('fZcr').textContent = f.zcr.toFixed(3);
+  }
+
+  async function startRecording(target){
+    if (active) { alert('Avval joriy yozuvni to‘xtating.'); return; }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      alert('Mikrofon API topilmadi. Sahifani HTTPS orqali oching.');
+      return;
+    }
+    stopPlayback();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioContext = new AC();
+      await audioContext.resume();
+      const source = audioContext.createMediaStreamSource(stream);
+      const analyser = audioContext.createAnalyser();
+      analyser.fftSize = 2048;
+      source.connect(analyser);
+
+      const chunks = [], recorder = new MediaRecorder(stream);
+      recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+
+      const canvasId = target === 'A' ? 'waveA' : target === 'B' ? 'waveB' : 'waveTest';
+      const meterId = target === 'A' ? 'meterA' : target === 'B' ? 'meterB' : 'meterTest';
+      const statusId = target === 'A' ? 'statusA' : target === 'B' ? 'statusB' : 'statusTest';
+      const startBtn = $(target === 'A' ? 'recordA' : target === 'B' ? 'recordB' : 'recordTest');
+      const stopBtn = $(target === 'A' ? 'stopA' : target === 'B' ? 'stopB' : 'stopTest');
+
+      const buffer = new Float32Array(analyser.fftSize);
+      let raf = 0;
+      const animate = () => {
+        analyser.getFloatTimeDomainData(buffer);
+        draw(canvasId, buffer);
+        $(meterId).style.width = Math.min(100, rms(buffer) * 320) + '%';
+        raf = requestAnimationFrame(animate);
+      };
+      recorder.start();
+      animate();
+      active = { target, stream, source, analyser, recorder, chunks, raf };
+
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      $(statusId).textContent = 'Yozilmoqda… Tabiiy ovozda gapiring.';
+      if (target === 'A') $('recordB').disabled = true;
+      if (target === 'B') $('recordA').disabled = true;
+      if (target === 'Test') { $('playTestBtn').hidden = true; }
+    } catch(err) {
+      alert('Mikrofonga ulanib bo‘lmadi: ' + err.message);
+    }
+  }
+
+  async function stopRecording(){
+    if (!active) return;
+    const a = active; active = null;
+    const target = a.target;
+    const startBtn = $(target === 'A' ? 'recordA' : target === 'B' ? 'recordB' : 'recordTest');
+    const stopBtn = $(target === 'A' ? 'stopA' : target === 'B' ? 'stopB' : 'stopTest');
+    const statusId = target === 'A' ? 'statusA' : target === 'B' ? 'statusB' : 'statusTest';
+
+    cancelAnimationFrame(a.raf);
+    a.recorder.stop();
+    await new Promise(resolve => a.recorder.onstop = resolve);
+    a.stream.getTracks().forEach(t => t.stop());
+    a.source.disconnect();
+
+    const blob = new Blob(a.chunks, { type: a.recorder.mimeType || 'audio/webm' });
+    try {
+      const bytes = await blob.arrayBuffer();
+      const decodeContext = new (window.AudioContext || window.webkitAudioContext)();
+      const audio = await decodeContext.decodeAudioData(bytes);
+      const channel = audio.getChannelData(0);
+      const features = extractFeatures(channel, audio.sampleRate);
+      await decodeContext.close();
+
+      if (features.rms < .002) throw new Error('Ovoz juda past yoki yozuv bo‘sh. Mikrofonni tekshirib qayta yozing.');
+
+      if (target === 'A' || target === 'B') {
+        const audioData = await blobToDataURL(blob);
+        const speaker = $('speakerLabel').value.trim();
+        samples.push({
+          group: target === 'A' ? 0 : 1,
+          speaker,
+          features,
+          audioData,
+          created: new Date().toISOString()
+        });
+        $('speakerLabel').value = '';
+        save(); update();
+        $(statusId).textContent = 'Namuna muvaffaqiyatli saqlandi. Uni eshitib ko‘rishingiz mumkin.';
+      } else {
+        if (lastTestAudioUrl) URL.revokeObjectURL(lastTestAudioUrl);
+        lastTestAudioUrl = URL.createObjectURL(blob);
+        $('playTestBtn').hidden = false;
+
+        showFeatures(features);
+        const r = classify(features);
+        const name = groupName(r.winner);
+        const nA = groupName(0), nB = groupName(1);
+        const testSpeaker = $('speakerLabel').value.trim();
+
+        $('result').hidden = false;
+        $('result').innerHTML = `
+          <div class="result-badge">Aniqlangan sinf · Moslik: ${r.confidence}% (${r.votes[r.winner]}/${r.k} yaqin qo‘shni)</div>
+          <strong></strong>
+          <div style="margin-top:6px;font-size:15px"></div>
+          <div class="prob-bar"><div class="prob-a" style="width:${r.pctA}%"></div><div class="prob-b" style="width:${r.pctB}%"></div></div>
+          <div class="note" style="margin-top:6px">${nA}: ${r.pctA}% (${r.votes[0]}/${r.k}) · ${nB}: ${r.pctB}% (${r.votes[1]}/${r.k})</div>
+          <p class="note" id="neighborText" style="margin-top:10px;margin-bottom:0"></p>
+        `;
+        $('result').querySelector('strong').textContent = name;
+        $('result').querySelector('div:nth-of-type(2)').textContent =
+          `${testSpeaker ? testSpeaker + ' ovozi' : 'Yangi kelgan talaba ovozi'} "${name}" sinfiga tegishli deb aniqlandi.`;
+        $('neighborText').textContent = 'Eng yaqin qo‘shnilar: ' + r.nearest
+          .map(n => `${n.speaker ? n.speaker + ' (' + groupName(n.group) + ')' : groupName(n.group)} [masofa: ${n.dist.toFixed(3)}]`)
+          .join(' · ');
+        $(statusId).textContent = 'Tahlil yakunlandi. Natija quyida ko‘rsatilgan.';
+      }
+    } catch(err) {
+      $(statusId).textContent = 'Tahlil xatosi: ' + err.message;
+    } finally {
+      if (audioContext && audioContext.state !== 'closed') await audioContext.close().catch(() => {});
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      $('recordA').disabled = false;
+      $('recordB').disabled = false;
+    }
+  }
+
+  $('recordA').onclick = () => startRecording('A');
+  $('recordB').onclick = () => startRecording('B');
+  $('recordTest').onclick = () => startRecording('Test');
+  $('stopA').onclick = stopRecording;
+  $('stopB').onclick = stopRecording;
+  $('stopTest').onclick = stopRecording;
+
+  $('clearBtn').onclick = () => {
+    if (confirm('Barcha yozilgan namunalar o‘chirilsinmi?')) {
+      stopPlayback();
+      samples = []; save(); update();
+      $('result').hidden = true; $('featureStats').hidden = true; $('playTestBtn').hidden = true;
+    }
+  };
+
+  $('exportBtn').onclick = () => {
+    const cleanSamples = samples.map(({ audioData, ...rest }) => rest);
+    const data = {
+      groups: [groupName(0), groupName(1)],
+      algorithm: 'KNN',
+      features: ['pitchHz', 'rms', 'spectralCentroidHz', 'highFreqRatio', 'zeroCrossingRate'],
+      samples: cleanSamples
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'ovoz-knn-namunalar.json'; a.click(); URL.revokeObjectURL(url);
+  };
+
+  $('importBtn').onclick = () => $('importFile').click();
+  $('importFile').onchange = async e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      if (!Array.isArray(parsed.samples)) throw new Error('Noto‘g‘ri JSON format.');
+      const imported = parsed.samples
+        .filter(s => (s.group === 0 || s.group === 1) && s.features)
+        .map(s => ({
+          group: s.group,
+          speaker: s.speaker || '',
+          features: s.features,
+          audioData: s.audioData || null,
+          created: s.created || new Date().toISOString()
+        }));
+      samples = samples.concat(imported);
+      save(); update();
+      alert(`${imported.length} ta namuna muvaffaqiyatli yuklandi.`);
+    } catch(err) {
+      alert('JSON yuklashda xatolik: ' + err.message);
+    }
+    e.target.value = '';
+  };
+
+  update();
+})();
+</script>
+</body>
+</html>
